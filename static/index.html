@@ -1,0 +1,851 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI Resume Analyzer</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #0f0f23 0%, #1a1a3e 50%, #0d2137 100%);
+            min-height: 100vh;
+            color: #fff;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+        }
+
+        header {
+            text-align: center;
+            margin-bottom: 40px;
+        }
+
+        h1 {
+            font-size: 2.5rem;
+            background: linear-gradient(90deg, #667eea, #764ba2, #f093fb);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            margin-bottom: 10px;
+        }
+
+        .subtitle {
+            color: #8892b0;
+            font-size: 1.1rem;
+        }
+
+        .main-grid {
+            display: grid;
+            grid-template-columns: 1fr 1.5fr;
+            gap: 24px;
+        }
+
+        @media (max-width: 1000px) {
+            .main-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        .card {
+            background: rgba(255, 255, 255, 0.03);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            border-radius: 16px;
+            padding: 24px;
+        }
+
+        .card h2 {
+            font-size: 1.2rem;
+            margin-bottom: 16px;
+            color: #667eea;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .input-section {
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+        }
+
+        .tabs {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 10px;
+        }
+
+        .tab {
+            padding: 10px 20px;
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            color: #8892b0;
+            font-size: 14px;
+        }
+
+        .tab:hover {
+            background: rgba(255, 255, 255, 0.1);
+        }
+
+        .tab.active {
+            background: linear-gradient(135deg, #667eea22, #764ba222);
+            border-color: #667eea;
+            color: #fff;
+        }
+
+        textarea {
+            width: 100%;
+            min-height: 200px;
+            padding: 16px;
+            background: rgba(0, 0, 0, 0.3);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 8px;
+            color: #fff;
+            font-family: inherit;
+            font-size: 14px;
+            resize: vertical;
+            transition: border-color 0.3s ease;
+        }
+
+        textarea:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+
+        textarea::placeholder {
+            color: #5a6a8a;
+        }
+
+        .file-upload {
+            border: 2px dashed rgba(102, 126, 234, 0.3);
+            border-radius: 12px;
+            padding: 40px;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .file-upload:hover {
+            border-color: #667eea;
+            background: rgba(102, 126, 234, 0.05);
+        }
+
+        .file-upload.dragover {
+            border-color: #764ba2;
+            background: rgba(118, 75, 162, 0.1);
+        }
+
+        .file-upload-icon {
+            font-size: 48px;
+            margin-bottom: 16px;
+        }
+
+        .file-upload input {
+            display: none;
+        }
+
+        .file-name {
+            margin-top: 12px;
+            padding: 8px 16px;
+            background: rgba(102, 126, 234, 0.2);
+            border-radius: 20px;
+            display: inline-block;
+            font-size: 14px;
+        }
+
+        .job-section {
+            margin-top: 16px;
+            padding-top: 16px;
+            border-top: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        .job-section label {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            color: #8892b0;
+            font-size: 14px;
+            margin-bottom: 10px;
+            cursor: pointer;
+        }
+
+        .job-section input[type="checkbox"] {
+            width: 18px;
+            height: 18px;
+            accent-color: #667eea;
+        }
+
+        .btn {
+            padding: 14px 28px;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 15px;
+            font-weight: 600;
+            transition: all 0.3s ease;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            color: #fff;
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 30px rgba(102, 126, 234, 0.4);
+        }
+
+        .btn-primary:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        /* Results Section */
+        .results-container {
+            display: none;
+        }
+
+        .results-container.active {
+            display: block;
+        }
+
+        .score-circle {
+            width: 120px;
+            height: 120px;
+            border-radius: 50%;
+            background: conic-gradient(#667eea var(--score), rgba(255,255,255,0.1) 0);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin: 0 auto 20px;
+            position: relative;
+        }
+
+        .score-circle::before {
+            content: '';
+            width: 90px;
+            height: 90px;
+            background: #0f0f23;
+            border-radius: 50%;
+            position: absolute;
+        }
+
+        .score-value {
+            position: relative;
+            z-index: 1;
+            font-size: 28px;
+            font-weight: bold;
+        }
+
+        .result-section {
+            margin-bottom: 24px;
+        }
+
+        .result-section h3 {
+            font-size: 1rem;
+            color: #667eea;
+            margin-bottom: 12px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .info-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 12px;
+        }
+
+        .info-item {
+            background: rgba(255, 255, 255, 0.03);
+            padding: 12px;
+            border-radius: 8px;
+        }
+
+        .info-label {
+            font-size: 12px;
+            color: #8892b0;
+            margin-bottom: 4px;
+        }
+
+        .info-value {
+            font-size: 14px;
+            color: #fff;
+        }
+
+        .skills-grid {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+        }
+
+        .skill-tag {
+            padding: 6px 12px;
+            border-radius: 20px;
+            font-size: 13px;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .skill-tag.technical {
+            background: rgba(102, 126, 234, 0.2);
+            color: #667eea;
+        }
+
+        .skill-tag.soft {
+            background: rgba(240, 147, 251, 0.2);
+            color: #f093fb;
+        }
+
+        .skill-tag.tool {
+            background: rgba(118, 75, 162, 0.2);
+            color: #a78bfa;
+        }
+
+        .skill-tag.language {
+            background: rgba(52, 211, 153, 0.2);
+            color: #34d399;
+        }
+
+        .skill-level {
+            font-size: 10px;
+            opacity: 0.7;
+        }
+
+        .experience-card {
+            background: rgba(255, 255, 255, 0.03);
+            border-radius: 12px;
+            padding: 16px;
+            margin-bottom: 12px;
+            border-left: 3px solid #667eea;
+        }
+
+        .exp-title {
+            font-weight: 600;
+            color: #fff;
+            margin-bottom: 4px;
+        }
+
+        .exp-company {
+            color: #8892b0;
+            font-size: 14px;
+            margin-bottom: 8px;
+        }
+
+        .exp-highlights {
+            list-style: none;
+            padding-left: 0;
+        }
+
+        .exp-highlights li {
+            font-size: 13px;
+            color: #a0aec0;
+            padding: 4px 0;
+            padding-left: 16px;
+            position: relative;
+        }
+
+        .exp-highlights li::before {
+            content: '•';
+            position: absolute;
+            left: 0;
+            color: #667eea;
+        }
+
+        .list-items {
+            list-style: none;
+        }
+
+        .list-items li {
+            padding: 8px 12px;
+            background: rgba(255, 255, 255, 0.03);
+            border-radius: 8px;
+            margin-bottom: 8px;
+            font-size: 14px;
+            display: flex;
+            align-items: flex-start;
+            gap: 10px;
+        }
+
+        .list-items.strengths li {
+            border-left: 3px solid #34d399;
+        }
+
+        .list-items.gaps li {
+            border-left: 3px solid #f59e0b;
+        }
+
+        .list-items.suggestions li {
+            border-left: 3px solid #667eea;
+        }
+
+        .matching-skills {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            margin-top: 8px;
+        }
+
+        .match-tag {
+            padding: 4px 10px;
+            border-radius: 12px;
+            font-size: 12px;
+        }
+
+        .match-tag.match {
+            background: rgba(52, 211, 153, 0.2);
+            color: #34d399;
+        }
+
+        .match-tag.missing {
+            background: rgba(245, 158, 11, 0.2);
+            color: #f59e0b;
+        }
+
+        .loading {
+            display: none;
+            text-align: center;
+            padding: 60px;
+        }
+
+        .loading.active {
+            display: block;
+        }
+
+        .spinner {
+            width: 50px;
+            height: 50px;
+            border: 3px solid rgba(255, 255, 255, 0.1);
+            border-top-color: #667eea;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+            margin: 0 auto 20px;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+
+        .status {
+            padding: 12px 16px;
+            border-radius: 8px;
+            margin-bottom: 16px;
+            display: none;
+        }
+
+        .status.error {
+            display: block;
+            background: rgba(239, 68, 68, 0.2);
+            border: 1px solid #ef4444;
+            color: #ef4444;
+        }
+
+        .hidden {
+            display: none !important;
+        }
+
+        .placeholder {
+            text-align: center;
+            padding: 60px 20px;
+            color: #5a6a8a;
+        }
+
+        .placeholder-icon {
+            font-size: 64px;
+            margin-bottom: 16px;
+            opacity: 0.5;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>📄 AI Resume Analyzer</h1>
+            <p class="subtitle">Extract skills, identify gaps, and match against job descriptions</p>
+        </header>
+
+        <div class="main-grid">
+            <!-- Input Section -->
+            <div class="card input-section">
+                <h2>📤 Upload Resume</h2>
+                
+                <div class="tabs">
+                    <button class="tab active" data-tab="paste">Paste Text</button>
+                    <button class="tab" data-tab="upload">Upload File</button>
+                </div>
+
+                <!-- Paste Text Tab -->
+                <div id="pasteTab">
+                    <textarea id="resumeText" placeholder="Paste your resume text here...
+
+Example:
+John Doe
+Software Engineer | john@email.com | (555) 123-4567
+
+EXPERIENCE
+Senior Developer at TechCorp (2020-Present)
+- Built scalable APIs using Python and FastAPI
+- Led team of 5 developers
+
+SKILLS
+Python, JavaScript, Docker, AWS, PostgreSQL
+
+EDUCATION
+BS Computer Science - MIT 2018"></textarea>
+                </div>
+
+                <!-- Upload File Tab -->
+                <div id="uploadTab" class="hidden">
+                    <div class="file-upload" id="dropZone">
+                        <div class="file-upload-icon">📎</div>
+                        <p>Drag & drop your resume here</p>
+                        <p style="color: #5a6a8a; font-size: 14px; margin-top: 8px;">or click to browse</p>
+                        <p style="color: #5a6a8a; font-size: 12px; margin-top: 12px;">Supports PDF, TXT</p>
+                        <input type="file" id="fileInput" accept=".pdf,.txt,.text">
+                        <div class="file-name hidden" id="fileName"></div>
+                    </div>
+                </div>
+
+                <!-- Job Description (Optional) -->
+                <div class="job-section">
+                    <label>
+                        <input type="checkbox" id="enableJobMatch">
+                        Match against job description (optional)
+                    </label>
+                    <textarea id="jobDescription" class="hidden" placeholder="Paste the job description here to get a fit score and see matching/missing skills..."></textarea>
+                </div>
+
+                <button class="btn btn-primary" id="analyzeBtn">
+                    🔍 Analyze Resume
+                </button>
+            </div>
+
+            <!-- Results Section -->
+            <div class="card">
+                <h2>📊 Analysis Results</h2>
+                
+                <div id="status" class="status"></div>
+                
+                <div class="loading" id="loading">
+                    <div class="spinner"></div>
+                    <p>Analyzing your resume...</p>
+                    <p style="color: #5a6a8a; font-size: 14px; margin-top: 8px;">This may take a few seconds</p>
+                </div>
+
+                <div class="placeholder" id="placeholder">
+                    <div class="placeholder-icon">📋</div>
+                    <p>Upload or paste your resume to get started</p>
+                    <p style="font-size: 14px; margin-top: 8px;">We'll analyze your skills, experience, and provide improvement suggestions</p>
+                </div>
+
+                <div class="results-container" id="results">
+                    <!-- Job Fit Score (if applicable) -->
+                    <div class="result-section" id="fitScoreSection" style="display: none;">
+                        <h3>🎯 Job Fit Score</h3>
+                        <div class="score-circle" id="scoreCircle">
+                            <span class="score-value" id="scoreValue">--</span>
+                        </div>
+                        <p id="fitSummary" style="text-align: center; color: #a0aec0; font-size: 14px;"></p>
+                        <div style="margin-top: 16px;">
+                            <p style="font-size: 13px; color: #34d399; margin-bottom: 6px;">✓ Matching Skills:</p>
+                            <div class="matching-skills" id="matchingSkills"></div>
+                            <p style="font-size: 13px; color: #f59e0b; margin: 12px 0 6px;">⚠ Missing Skills:</p>
+                            <div class="matching-skills" id="missingSkills"></div>
+                        </div>
+                    </div>
+
+                    <!-- Personal Info -->
+                    <div class="result-section">
+                        <h3>👤 Personal Information</h3>
+                        <div class="info-grid" id="personalInfo"></div>
+                    </div>
+
+                    <!-- Skills -->
+                    <div class="result-section">
+                        <h3>🛠️ Skills</h3>
+                        <div class="skills-grid" id="skillsList"></div>
+                    </div>
+
+                    <!-- Experience -->
+                    <div class="result-section">
+                        <h3>💼 Experience</h3>
+                        <div id="experienceList"></div>
+                    </div>
+
+                    <!-- Education -->
+                    <div class="result-section">
+                        <h3>🎓 Education</h3>
+                        <div id="educationList"></div>
+                    </div>
+
+                    <!-- Strengths -->
+                    <div class="result-section">
+                        <h3>💪 Strengths</h3>
+                        <ul class="list-items strengths" id="strengthsList"></ul>
+                    </div>
+
+                    <!-- Gaps -->
+                    <div class="result-section">
+                        <h3>⚠️ Areas to Improve</h3>
+                        <ul class="list-items gaps" id="gapsList"></ul>
+                    </div>
+
+                    <!-- Suggestions -->
+                    <div class="result-section">
+                        <h3>💡 Suggestions</h3>
+                        <ul class="list-items suggestions" id="suggestionsList"></ul>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Tab switching
+        document.querySelectorAll('.tab').forEach(tab => {
+            tab.addEventListener('click', () => {
+                document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+                tab.classList.add('active');
+                
+                const mode = tab.dataset.tab;
+                document.getElementById('pasteTab').classList.toggle('hidden', mode !== 'paste');
+                document.getElementById('uploadTab').classList.toggle('hidden', mode !== 'upload');
+            });
+        });
+
+        // File upload handling
+        const dropZone = document.getElementById('dropZone');
+        const fileInput = document.getElementById('fileInput');
+        const fileNameEl = document.getElementById('fileName');
+        let selectedFile = null;
+
+        dropZone.addEventListener('click', () => fileInput.click());
+        
+        dropZone.addEventListener('dragover', (e) => {
+            e.preventDefault();
+            dropZone.classList.add('dragover');
+        });
+
+        dropZone.addEventListener('dragleave', () => {
+            dropZone.classList.remove('dragover');
+        });
+
+        dropZone.addEventListener('drop', (e) => {
+            e.preventDefault();
+            dropZone.classList.remove('dragover');
+            const file = e.dataTransfer.files[0];
+            handleFile(file);
+        });
+
+        fileInput.addEventListener('change', (e) => {
+            handleFile(e.target.files[0]);
+        });
+
+        function handleFile(file) {
+            if (file && (file.type === 'application/pdf' || file.type === 'text/plain' || file.name.endsWith('.txt'))) {
+                selectedFile = file;
+                fileNameEl.textContent = `📄 ${file.name}`;
+                fileNameEl.classList.remove('hidden');
+            } else {
+                alert('Please upload a PDF or TXT file');
+            }
+        }
+
+        // Job description toggle
+        document.getElementById('enableJobMatch').addEventListener('change', (e) => {
+            document.getElementById('jobDescription').classList.toggle('hidden', !e.target.checked);
+        });
+
+        // Analyze button
+        document.getElementById('analyzeBtn').addEventListener('click', async () => {
+            const isPasteMode = document.querySelector('.tab.active').dataset.tab === 'paste';
+            const jobDescEnabled = document.getElementById('enableJobMatch').checked;
+            const jobDescription = jobDescEnabled ? document.getElementById('jobDescription').value.trim() : null;
+
+            // Validation
+            if (isPasteMode) {
+                const resumeText = document.getElementById('resumeText').value.trim();
+                if (!resumeText) {
+                    showStatus('Please paste your resume text', 'error');
+                    return;
+                }
+                await analyzeText(resumeText, jobDescription);
+            } else {
+                if (!selectedFile) {
+                    showStatus('Please upload a file', 'error');
+                    return;
+                }
+                await analyzeFile(selectedFile, jobDescription);
+            }
+        });
+
+        async function analyzeText(resumeText, jobDescription) {
+            showLoading(true);
+            try {
+                const response = await fetch('/api/v1/analyze', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ 
+                        resume_text: resumeText, 
+                        job_description: jobDescription 
+                    })
+                });
+                
+                const data = await response.json();
+                if (!response.ok) throw new Error(data.detail || 'Analysis failed');
+                
+                displayResults(data.data);
+            } catch (error) {
+                showStatus(error.message, 'error');
+            } finally {
+                showLoading(false);
+            }
+        }
+
+        async function analyzeFile(file, jobDescription) {
+            showLoading(true);
+            try {
+                const formData = new FormData();
+                formData.append('file', file);
+                if (jobDescription) {
+                    formData.append('job_description', jobDescription);
+                }
+
+                const response = await fetch('/api/v1/analyze-file', {
+                    method: 'POST',
+                    body: formData
+                });
+                
+                const data = await response.json();
+                if (!response.ok) throw new Error(data.detail || 'Analysis failed');
+                
+                displayResults(data.data);
+            } catch (error) {
+                showStatus(error.message, 'error');
+            } finally {
+                showLoading(false);
+            }
+        }
+
+        function displayResults(data) {
+            document.getElementById('placeholder').classList.add('hidden');
+            document.getElementById('results').classList.add('active');
+            document.getElementById('status').className = 'status';
+
+            // Job Fit Score
+            const fitSection = document.getElementById('fitScoreSection');
+            if (data.job_fit_score !== null && data.job_fit_score !== undefined) {
+                fitSection.style.display = 'block';
+                const score = data.job_fit_score;
+                document.getElementById('scoreCircle').style.setProperty('--score', `${score * 3.6}deg`);
+                document.getElementById('scoreValue').textContent = score;
+                document.getElementById('fitSummary').textContent = data.fit_summary || '';
+                
+                // Matching skills
+                document.getElementById('matchingSkills').innerHTML = 
+                    (data.matching_skills || []).map(s => `<span class="match-tag match">${s}</span>`).join('');
+                document.getElementById('missingSkills').innerHTML = 
+                    (data.missing_skills || []).map(s => `<span class="match-tag missing">${s}</span>`).join('');
+            } else {
+                fitSection.style.display = 'none';
+            }
+
+            // Personal Info
+            const personalInfo = document.getElementById('personalInfo');
+            personalInfo.innerHTML = '';
+            const infoFields = [
+                { label: 'Name', value: data.name },
+                { label: 'Email', value: data.email },
+                { label: 'Phone', value: data.phone },
+                { label: 'Location', value: data.location },
+                { label: 'Experience', value: data.years_of_experience ? `${data.years_of_experience} years` : null }
+            ];
+            infoFields.forEach(field => {
+                if (field.value) {
+                    personalInfo.innerHTML += `
+                        <div class="info-item">
+                            <div class="info-label">${field.label}</div>
+                            <div class="info-value">${field.value}</div>
+                        </div>
+                    `;
+                }
+            });
+
+            // Skills
+            const skillsList = document.getElementById('skillsList');
+            skillsList.innerHTML = (data.skills || []).map(skill => `
+                <span class="skill-tag ${skill.category}">
+                    ${skill.name}
+                    <span class="skill-level">${skill.level}</span>
+                </span>
+            `).join('');
+
+            // Experience
+            const experienceList = document.getElementById('experienceList');
+            experienceList.innerHTML = (data.experience || []).map(exp => `
+                <div class="experience-card">
+                    <div class="exp-title">${exp.title}</div>
+                    <div class="exp-company">${exp.company || ''} ${exp.duration ? `• ${exp.duration}` : ''}</div>
+                    ${exp.highlights && exp.highlights.length ? `
+                        <ul class="exp-highlights">
+                            ${exp.highlights.map(h => `<li>${h}</li>`).join('')}
+                        </ul>
+                    ` : ''}
+                </div>
+            `).join('');
+
+            // Education
+            const educationList = document.getElementById('educationList');
+            educationList.innerHTML = (data.education || []).map(edu => `
+                <div class="experience-card">
+                    <div class="exp-title">${edu.degree}</div>
+                    <div class="exp-company">${edu.institution || ''} ${edu.year ? `• ${edu.year}` : ''}</div>
+                    ${edu.field ? `<div style="color: #8892b0; font-size: 13px;">${edu.field}</div>` : ''}
+                </div>
+            `).join('');
+
+            // Strengths
+            document.getElementById('strengthsList').innerHTML = 
+                (data.strengths || []).map(s => `<li>💪 ${s}</li>`).join('');
+
+            // Gaps
+            document.getElementById('gapsList').innerHTML = 
+                (data.gaps || []).map(g => `<li>⚠️ ${g}</li>`).join('');
+
+            // Suggestions
+            document.getElementById('suggestionsList').innerHTML = 
+                (data.suggestions || []).map(s => `<li>💡 ${s}</li>`).join('');
+        }
+
+        function showLoading(show) {
+            document.getElementById('loading').classList.toggle('active', show);
+            document.getElementById('placeholder').classList.toggle('hidden', show);
+            document.getElementById('results').classList.toggle('active', !show && document.getElementById('results').innerHTML.trim());
+            document.getElementById('analyzeBtn').disabled = show;
+        }
+
+        function showStatus(message, type) {
+            const status = document.getElementById('status');
+            status.textContent = message;
+            status.className = `status ${type}`;
+        }
+    </script>
+</body>
+</html>
